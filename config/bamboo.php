@@ -25,6 +25,14 @@ return [
 
     'follow_up_views' => 'bamboo-connector::follow-up',
 
+    // Where the appointment page lives on this site. The CRM appends /<id>/<token> to the
+    // organization's site address and this path, so the two have to agree.
+    'appointment_path' => env('BAMBOO_APPOINTMENT_PATH', 'appointment'),
+
+    'appointment_layout' => 'layout',
+
+    'appointment_views' => 'bamboo-connector::appointment',
+
     'organization_field' => 'target_organization',
 
     'organization_id_field' => 'crm_id',
