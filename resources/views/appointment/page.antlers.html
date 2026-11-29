@@ -1,0 +1,161 @@
+<div class="px-4 md:px-8">
+    <div class="max-w-2xl mx-auto py-12 md:py-16">
+        <header>
+            <p class="topline">
+                {{ if patient_name }}Appointment for {{ patient_name }}{{ else }}Your appointment{{ /if }}
+            </p>
+
+            <h1 class="h2 mt-1">
+                {{ service or 'Your appointment' }}{{ if provider }} at {{ provider }}{{ /if }}
+            </h1>
+
+            <p class="inline-flex items-center gap-2 rounded-full border border-brand-primary-soft bg-brand-primary-soft px-4 py-1.5 text-sm">
+                <span class="size-2 rounded-full {{ is_cancelled ? 'bg-danger-500' : 'bg-brand-primary' }}"></span>
+                {{ status_label }}
+            </p>
+        </header>
+
+        {{ if confirmation }}
+            <div class="mt-6 rounded-2xl bg-success-50 px-6 py-4 text-sm text-success-700">
+                {{ confirmation }}
+            </div>
+        {{ /if }}
+
+        {{ if error }}
+            <div class="mt-6 rounded-2xl bg-danger-50 px-6 py-4 text-sm text-danger-700">
+                {{ error }}
+            </div>
+        {{ /if }}
+
+        <dl class="mt-8 rounded-3xl border border-brand-primary-soft divide-y divide-brand-primary-soft">
+            {{ if patient_name }}
+                <div class="flex flex-wrap gap-x-6 gap-y-1 px-6 py-4">
+                    <dt class="w-28 shrink-0 text-sm text-secondary">Patient</dt>
+                    <dd class="font-medium">{{ patient_name }}</dd>
+                </div>
+            {{ /if }}
+
+            {{ if service }}
+                <div class="flex flex-wrap gap-x-6 gap-y-1 px-6 py-4">
+                    <dt class="w-28 shrink-0 text-sm text-secondary">Service</dt>
+                    <dd class="font-medium">{{ service }}</dd>
+                </div>
+            {{ /if }}
+
+            {{ if date_long }}
+                <div class="flex flex-wrap gap-x-6 gap-y-1 px-6 py-4">
+                    <dt class="w-28 shrink-0 text-sm text-secondary">Date</dt>
+                    <dd class="font-medium">{{ date_long }}</dd>
+                </div>
+
+                <div class="flex flex-wrap gap-x-6 gap-y-1 px-6 py-4">
+                    <dt class="w-28 shrink-0 text-sm text-secondary">Time</dt>
+                    <dd class="font-medium">{{ time }}, {{ timezone_label }}</dd>
+                </div>
+            {{ /if }}
+
+            {{ if provider }}
+                <div class="flex flex-wrap gap-x-6 gap-y-1 px-6 py-4">
+                    <dt class="w-28 shrink-0 text-sm text-secondary">Hospital</dt>
+                    <dd class="font-medium">{{ provider }}</dd>
+                </div>
+            {{ /if }}
+
+            {{ if location:title || location:address }}
+                <div class="flex flex-wrap gap-x-6 gap-y-1 px-6 py-4">
+                    <dt class="w-28 shrink-0 text-sm text-secondary">Where</dt>
+                    <dd>
+                        {{ if location:title }}<span class="font-medium">{{ location:title }}</span>{{ /if }}
+                        {{ if location:address }}<span class="block">{{ location:address }}</span>{{ /if }}
+                        {{ if location:directions }}<span class="mt-1 block text-sm text-secondary">{{ location:directions }}</span>{{ /if }}
+                        {{ if location:google_maps_link }}
+                            <a class="mt-1 inline-block text-brand-primary underline" href="{{ location:google_maps_link }}" rel="noopener nofollow" target="_blank">View on Google Maps</a>
+                        {{ /if }}
+                    </dd>
+                </div>
+            {{ /if }}
+        </dl>
+
+        {{ if can_respond }}
+            <div class="mt-8 space-y-4">
+                <form method="POST" action="/{{ path }}">
+                    {{ csrf_field }}
+                    <input type="hidden" name="action" value="confirm">
+                    <button type="submit" class="inline-flex items-baseline justify-center gap-0.5 rounded-full border-2 border-btn-ink-bg bg-btn-ink-bg px-4 py-1.5 text-btn-ink-text transition-all hover:translate-y-px">
+                        {{ if status == 'accepted' }}Confirm again{{ else }}Confirm this appointment{{ /if }}
+                    </button>
+                </form>
+
+                <details class="rounded-2xl border border-brand-primary-soft px-6 py-4" {{ if open_form == 'move' }}open{{ /if }}>
+                    <summary class="cursor-pointer font-medium text-brand-primary">Ask for another date</summary>
+
+                    <form method="POST" action="/{{ path }}" class="mt-4 space-y-4">
+                        {{ csrf_field }}
+                        <input type="hidden" name="action" value="move">
+
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <label class="block">
+                                <span class="text-sm text-secondary">Which date would suit you?</span>
+                                <input type="date" name="preferred_date" class="mt-1 w-full rounded-lg border border-brand-primary-soft px-3 py-2">
+                            </label>
+
+                            <label class="block">
+                                <span class="text-sm text-secondary">And roughly what time?</span>
+                                <input type="text" name="preferred_time" placeholder="Morning, afternoon, 14:00…" class="mt-1 w-full rounded-lg border border-brand-primary-soft px-3 py-2">
+                            </label>
+                        </div>
+
+                        <label class="block">
+                            <span class="text-sm text-secondary">Anything we should know?</span>
+                            <textarea name="note" rows="3" class="mt-1 w-full rounded-lg border border-brand-primary-soft px-3 py-2"></textarea>
+                        </label>
+
+                        <button type="submit" class="inline-flex items-baseline justify-center gap-0.5 rounded-full border-2 border-brand-primary px-4 py-1.5 text-brand-primary transition-all hover:translate-y-px">
+                            Send this request
+                        </button>
+                    </form>
+                </details>
+
+                <details class="rounded-2xl border border-brand-primary-soft px-6 py-4" {{ if open_form == 'cancel' }}open{{ /if }}>
+                    <summary class="cursor-pointer text-sm text-secondary">Cancel this appointment</summary>
+
+                    <form method="POST" action="/{{ path }}" class="mt-4 space-y-4">
+                        {{ csrf_field }}
+                        <input type="hidden" name="action" value="cancel">
+
+                        <label class="block">
+                            <span class="text-sm text-secondary">Please tell us why, so we know how to help.</span>
+                            <textarea name="note" rows="3" required class="mt-1 w-full rounded-lg border border-brand-primary-soft px-3 py-2"></textarea>
+                        </label>
+
+                        <button type="submit" class="inline-flex items-baseline justify-center gap-0.5 rounded-full border-2 border-danger-500 px-4 py-1.5 text-danger-700 transition-all hover:translate-y-px">
+                            Cancel the appointment
+                        </button>
+                    </form>
+                </details>
+            </div>
+
+            {{ if deadline_long }}
+                <p class="mt-6 text-sm text-secondary">
+                    You can change this here until {{ deadline_long }}, {{ deadline_time }} {{ timezone_label }}. After that, reply to our email and a person will help.
+                </p>
+            {{ /if }}
+        {{ else }}
+            <div class="mt-8 rounded-2xl bg-warm-50 px-6 py-4">
+                <p class="text-sm">
+                    {{ if has_happened }}
+                        This appointment has passed. We have kept the details here for your records.
+                    {{ elseif is_cancelled }}
+                        This appointment is cancelled. If you would like us to arrange another one, reply to our email and we will pick it up from there.
+                    {{ else }}
+                        This appointment is too close now to change here. If something has come up, reply to our email and a person will help.
+                    {{ /if }}
+                </p>
+            </div>
+        {{ /if }}
+
+        {{ if your_note }}
+            <p class="mt-6 text-sm text-secondary">What you told us: “{{ your_note }}”</p>
+        {{ /if }}
+    </div>
+</div>
