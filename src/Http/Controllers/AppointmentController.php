@@ -56,6 +56,7 @@ class AppointmentController extends Controller
         if ($action === 'cancel' && $note === '') {
             return $this->reload($appointment, $token, [
                 'error' => 'Please tell us why you are cancelling, so we can help with what comes next.',
+                'error_code' => 'no_reason',
                 'open_form' => 'cancel',
             ]);
         }
@@ -70,6 +71,7 @@ class AppointmentController extends Controller
         if ($answer === null) {
             return $this->reload($appointment, $token, [
                 'error' => 'We could not send that just now. Please try again in a moment.',
+                'error_code' => 'unreachable',
                 'open_form' => $action,
             ]);
         }
@@ -77,8 +79,13 @@ class AppointmentController extends Controller
         // The CRM refused it: the window closed while the page was open, or what was typed
         // did not pass. Either way the page it hands back is the current truth.
         if (isset($answer['errors']) || ($answer['state'] ?? null) === 'closed') {
+            // What the CRM says about its own refusal is its to word; the code is only set
+            // where the message below is ours, so a site can say it differently.
+            $refusal = $this->firstError($answer);
+
             return $this->reload($appointment, $token, [
-                'error' => $this->firstError($answer) ?? 'This appointment is too close now to change here. Please reply to our email and we will sort it out.',
+                'error' => $refusal ?? 'This appointment is too close now to change here. Please reply to our email and we will sort it out.',
+                'error_code' => $refusal === null ? 'too_late' : null,
                 'open_form' => $action,
             ]);
         }
@@ -139,6 +146,7 @@ class AppointmentController extends Controller
             'service' => $answer['service'] ?? null,
             'provider' => $answer['provider'] ?? null,
             'location' => $answer['location'] ?? null,
+            'ticket_id' => $answer['ticket_id'] ?? null,
             'team_email' => $answer['team_email'] ?? null,
             'email_subject' => $this->emailSubject($answer),
             'date_long' => $when?->translatedFormat('l, j F Y'),
@@ -153,6 +161,7 @@ class AppointmentController extends Controller
             'is_cancelled' => $status === 'declined',
             'your_note' => $answer['your_note'] ?? null,
             'error' => null,
+            'error_code' => null,
             'confirmation' => null,
             'open_form' => null,
         ], $extra);

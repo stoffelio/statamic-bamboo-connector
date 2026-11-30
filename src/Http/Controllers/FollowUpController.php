@@ -39,6 +39,7 @@ class FollowUpController extends Controller
                 'request' => $answer,
                 'path' => $this->path($dataRequest, $token),
                 'errors' => session('bamboo_follow_up_error') ? ['We could not send that just now. Please try again in a moment.'] : [],
+                'error_code' => session('bamboo_follow_up_error') ? 'unreachable' : null,
             ])
             : $this->render('unavailable', [
                 'title' => $state === 'submitted' ? 'Already sent' : 'No longer available',
