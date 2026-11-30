@@ -9,8 +9,18 @@
                 {{ service or 'Your appointment' }}{{ if provider }} at {{ provider }}{{ /if }}
             </h1>
 
-            <p class="inline-flex items-center gap-2 rounded-full border border-brand-primary-soft bg-brand-primary-soft px-4 py-1.5 text-sm">
-                <span class="size-2 rounded-full {{ is_cancelled ? 'bg-danger-500' : 'bg-brand-primary' }}"></span>
+            {{ badge = switch(
+                (is_cancelled) => 'border-danger-500 bg-danger-50 text-danger-700',
+                (status === 'accepted') => 'border-success-500 bg-success-50 text-success-700',
+                (true) => 'border-brand-primary-soft bg-brand-primary-soft'
+            ) }}
+
+            <p class="inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm {{ badge }}">
+                <span class="size-2 rounded-full {{ switch(
+                    (is_cancelled) => 'bg-danger-500',
+                    (status === 'accepted') => 'bg-success-500',
+                    (true) => 'bg-brand-primary'
+                ) }}"></span>
                 {{ status_label }}
             </p>
         </header>
@@ -77,69 +87,65 @@
         </dl>
 
         {{ if can_respond }}
-            <div class="mt-8 space-y-4">
-                <form method="POST" action="/{{ path }}">
-                    {{ csrf_field }}
-                    <input type="hidden" name="action" value="confirm">
-                    <button type="submit" class="inline-flex items-baseline justify-center gap-0.5 rounded-full border-2 border-btn-ink-bg bg-btn-ink-bg px-4 py-1.5 text-btn-ink-text transition-all hover:translate-y-px">
-                        {{ if status == 'accepted' }}Confirm again{{ else }}Confirm this appointment{{ /if }}
-                    </button>
-                </form>
-
-                <details class="rounded-2xl border border-brand-primary-soft px-6 py-4" {{ if open_form == 'move' }}open{{ /if }}>
-                    <summary class="cursor-pointer font-medium text-brand-primary">Ask for another date</summary>
-
-                    <form method="POST" action="/{{ path }}" class="mt-4 space-y-4">
+            {{ unless status == 'accepted' }}
+                <div class="mt-8 space-y-4">
+                    <form method="POST" action="/{{ path }}">
                         {{ csrf_field }}
-                        <input type="hidden" name="action" value="move">
-
-                        <div class="grid gap-4 sm:grid-cols-2">
-                            <label class="block">
-                                <span class="text-sm text-secondary">Which date would suit you?</span>
-                                <input type="date" name="preferred_date" class="mt-1 w-full rounded-lg border border-brand-primary-soft px-3 py-2">
-                            </label>
-
-                            <label class="block">
-                                <span class="text-sm text-secondary">And roughly what time?</span>
-                                <input type="text" name="preferred_time" placeholder="Morning, afternoon, 14:00…" class="mt-1 w-full rounded-lg border border-brand-primary-soft px-3 py-2">
-                            </label>
-                        </div>
-
-                        <label class="block">
-                            <span class="text-sm text-secondary">Anything we should know?</span>
-                            <textarea name="note" rows="3" class="mt-1 w-full rounded-lg border border-brand-primary-soft px-3 py-2"></textarea>
-                        </label>
-
-                        <button type="submit" class="inline-flex items-baseline justify-center gap-0.5 rounded-full border-2 border-brand-primary px-4 py-1.5 text-brand-primary transition-all hover:translate-y-px">
-                            Send this request
+                        <input type="hidden" name="action" value="confirm">
+                        <button type="submit" class="inline-flex items-baseline justify-center gap-0.5 rounded-full border-2 border-btn-ink-bg bg-btn-ink-bg px-4 py-1.5 text-btn-ink-text transition-all hover:translate-y-px">
+                            Confirm this appointment
                         </button>
                     </form>
-                </details>
 
-                <details class="rounded-2xl border border-brand-primary-soft px-6 py-4" {{ if open_form == 'cancel' }}open{{ /if }}>
-                    <summary class="cursor-pointer text-sm text-secondary">Cancel this appointment</summary>
+                    <details class="rounded-2xl border border-brand-primary-soft px-6 py-4" {{ if open_form == 'move' }}open{{ /if }}>
+                        <summary class="cursor-pointer font-medium text-brand-primary">Ask for another date</summary>
 
-                    <form method="POST" action="/{{ path }}" class="mt-4 space-y-4">
-                        {{ csrf_field }}
-                        <input type="hidden" name="action" value="cancel">
+                        <form method="POST" action="/{{ path }}" class="mt-4 space-y-4">
+                            {{ csrf_field }}
+                            <input type="hidden" name="action" value="move">
 
-                        <label class="block">
-                            <span class="text-sm text-secondary">Please tell us why, so we know how to help.</span>
-                            <textarea name="note" rows="3" required class="mt-1 w-full rounded-lg border border-brand-primary-soft px-3 py-2"></textarea>
-                        </label>
+                            <div class="grid gap-4 sm:grid-cols-2">
+                                <label class="block">
+                                    <span class="text-sm text-secondary">Which date would suit you?</span>
+                                    <input type="date" name="preferred_date" class="mt-1 w-full rounded-lg border border-brand-primary-soft px-3 py-2">
+                                </label>
 
-                        <button type="submit" class="inline-flex items-baseline justify-center gap-0.5 rounded-full border-2 border-danger-500 px-4 py-1.5 text-danger-700 transition-all hover:translate-y-px">
-                            Cancel the appointment
-                        </button>
-                    </form>
-                </details>
-            </div>
+                                <label class="block">
+                                    <span class="text-sm text-secondary">And roughly what time?</span>
+                                    <input type="text" name="preferred_time" placeholder="Morning, afternoon, 14:00…" class="mt-1 w-full rounded-lg border border-brand-primary-soft px-3 py-2">
+                                </label>
+                            </div>
 
-            {{ if deadline_long }}
-                <p class="mt-6 text-sm text-secondary">
-                    You can change this here until {{ deadline_long }}, {{ deadline_time }} {{ timezone_label }}. After that, reply to our email and a person will help.
-                </p>
-            {{ /if }}
+                            <label class="block">
+                                <span class="text-sm text-secondary">Anything we should know?</span>
+                                <textarea name="note" rows="3" class="mt-1 w-full rounded-lg border border-brand-primary-soft px-3 py-2"></textarea>
+                            </label>
+
+                            <button type="submit" class="inline-flex items-baseline justify-center gap-0.5 rounded-full border-2 border-brand-primary px-4 py-1.5 text-brand-primary transition-all hover:translate-y-px">
+                                Send this request
+                            </button>
+                        </form>
+                    </details>
+
+                    <details class="rounded-2xl border border-brand-primary-soft px-6 py-4" {{ if open_form == 'cancel' }}open{{ /if }}>
+                        <summary class="cursor-pointer text-sm text-secondary">Cancel this appointment</summary>
+
+                        <form method="POST" action="/{{ path }}" class="mt-4 space-y-4">
+                            {{ csrf_field }}
+                            <input type="hidden" name="action" value="cancel">
+
+                            <label class="block">
+                                <span class="text-sm text-secondary">Please tell us why, so we know how to help.</span>
+                                <textarea name="note" rows="3" required class="mt-1 w-full rounded-lg border border-brand-primary-soft px-3 py-2"></textarea>
+                            </label>
+
+                            <button type="submit" class="inline-flex items-baseline justify-center gap-0.5 rounded-full border-2 border-danger-500 px-4 py-1.5 text-danger-700 transition-all hover:translate-y-px">
+                                Cancel the appointment
+                            </button>
+                        </form>
+                    </details>
+                </div>
+            {{ /unless }}
         {{ else }}
             <div class="mt-8 rounded-2xl bg-warm-50 px-6 py-4">
                 <p class="text-sm">
@@ -156,6 +162,16 @@
 
         {{ if your_note }}
             <p class="mt-6 text-sm text-secondary">What you told us: “{{ your_note }}”</p>
+        {{ /if }}
+
+        {{ if team_email }}
+            <div class="mt-8 border-t border-brand-primary-soft pt-6">
+                <p class="text-sm text-secondary">Have a question first? Write to the team and we will pick it up on the same thread.</p>
+
+                <a class="mt-4 inline-flex items-baseline justify-center gap-0.5 rounded-full border-2 border-brand-primary-soft bg-brand-primary-soft px-4 py-1.5 text-brand-primary transition-all hover:translate-y-px" href="mailto:{{ team_email }}?subject={{ email_subject | rawurlencode }}">
+                    Email our team
+                </a>
+            </div>
         {{ /if }}
     </div>
 </div>

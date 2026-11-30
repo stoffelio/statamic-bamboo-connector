@@ -139,6 +139,8 @@ class AppointmentController extends Controller
             'service' => $answer['service'] ?? null,
             'provider' => $answer['provider'] ?? null,
             'location' => $answer['location'] ?? null,
+            'team_email' => $answer['team_email'] ?? null,
+            'email_subject' => $this->emailSubject($answer),
             'date_long' => $when?->translatedFormat('l, j F Y'),
             'time' => $when?->format('H:i'),
             'timezone_label' => $this->timezoneLabel($timezone),
@@ -154,6 +156,23 @@ class AppointmentController extends Controller
             'confirmation' => null,
             'open_form' => null,
         ], $extra);
+    }
+
+    /**
+     * The subject a question about this appointment has to carry.
+     *
+     * The CRM files an incoming email against a ticket by the [T#id] tag in its subject, so
+     * a mail written from this page without one arrives as a new conversation with no
+     * history behind it. Without a ticket id there is nothing to tag it with and the
+     * subject is left plain.
+     *
+     * @param  array<string, mixed>  $answer
+     */
+    private function emailSubject(array $answer): string
+    {
+        $subject = 'Question about my appointment';
+
+        return isset($answer['ticket_id']) ? $subject.' [T#'.$answer['ticket_id'].']' : $subject;
     }
 
     private function moment(?string $value, string $timezone): ?Carbon

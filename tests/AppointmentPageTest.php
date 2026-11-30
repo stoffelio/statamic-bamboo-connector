@@ -11,6 +11,8 @@ class AppointmentPageTest extends TestCase
     private const OPEN = [
         'state' => 'open',
         'party' => 'patient',
+        'ticket_id' => 71,
+        'team_email' => 'care@medinthailand.com',
         'patient_name' => 'Anna Weber',
         'service' => 'Gastroscopy with sedation',
         'scheduled_at' => '2026-12-18T09:30:00+07:00',
@@ -79,8 +81,49 @@ class AppointmentPageTest extends TestCase
         $this->get('/appointment/482/the-token')
             ->assertSee('Confirm this appointment')
             ->assertSee('Ask for another date')
-            ->assertSee('Cancel this appointment')
-            ->assertSee('until Thursday, 17 December 2026');
+            ->assertSee('Cancel this appointment');
+    }
+
+    /**
+     * Once it is confirmed there is nothing left to answer, so the page stops asking and
+     * leaves the email as the way to change anything.
+     */
+    #[Test]
+    public function it_stops_offering_answers_once_it_is_confirmed()
+    {
+        Http::fake(['*' => Http::response($this->open(['status' => ['patient' => 'accepted']]))]);
+
+        $this->get('/appointment/482/the-token')
+            ->assertOk()
+            ->assertSee('Confirmed by you')
+            ->assertSee('Email our team')
+            ->assertDontSee('Confirm this appointment')
+            ->assertDontSee('Ask for another date')
+            ->assertDontSee('Cancel this appointment');
+    }
+
+    /**
+     * The CRM files a reply against its ticket by the tag in the subject, so a question
+     * asked from this page has to carry one or it arrives as a new conversation.
+     */
+    #[Test]
+    public function it_writes_to_the_team_on_the_same_ticket()
+    {
+        Http::fake(['*' => Http::response($this->open())]);
+
+        $this->get('/appointment/482/the-token')
+            ->assertOk()
+            ->assertSee('mailto:care@medinthailand.com?subject=Question%20about%20my%20appointment%20%5BT%2371%5D', false);
+    }
+
+    #[Test]
+    public function it_leaves_the_subject_plain_when_there_is_no_ticket_to_tag()
+    {
+        Http::fake(['*' => Http::response(array_diff_key($this->open(), ['ticket_id' => null]))]);
+
+        $this->get('/appointment/482/the-token')
+            ->assertOk()
+            ->assertSee('subject=Question%20about%20my%20appointment"', false);
     }
 
     #[Test]
