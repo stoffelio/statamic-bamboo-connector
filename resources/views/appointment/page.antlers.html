@@ -64,19 +64,18 @@
                 </div>
             {{ /if }}
 
-            {{ if provider }}
+            {{ if place }}
                 <div class="flex flex-wrap gap-x-6 gap-y-1 px-6 py-4">
                     <dt class="w-28 shrink-0 text-sm text-secondary">Hospital</dt>
-                    <dd class="font-medium">{{ provider }}</dd>
+                    <dd class="font-medium">{{ place }}</dd>
                 </div>
             {{ /if }}
 
-            {{ if location:title || location:address }}
+            {{ if location:address }}
                 <div class="flex flex-wrap gap-x-6 gap-y-1 px-6 py-4">
                     <dt class="w-28 shrink-0 text-sm text-secondary">Where</dt>
                     <dd>
-                        {{ if location:title }}<span class="font-medium">{{ location:title }}</span>{{ /if }}
-                        {{ if location:address }}<span class="block">{{ location:address }}</span>{{ /if }}
+                        <span class="block">{{ location:address }}</span>
                         {{ if location:directions }}<span class="mt-1 block text-sm text-secondary">{{ location:directions }}</span>{{ /if }}
                         {{ if location:google_maps_link }}
                             <a class="mt-1 inline-block text-brand-primary underline" href="{{ location:google_maps_link }}" rel="noopener nofollow" target="_blank">View on Google Maps</a>

@@ -145,6 +145,9 @@ class AppointmentController extends Controller
             'patient_name' => $answer['patient_name'] ?? null,
             'service' => $answer['service'] ?? null,
             'provider' => $answer['provider'] ?? null,
+            // The hospital line names the branch when there is one. The CRM composes it,
+            // so the page and the emails it arrived in say the place the same way.
+            'place' => $answer['place'] ?? $answer['provider'] ?? null,
             'location' => $answer['location'] ?? null,
             'ticket_id' => $answer['ticket_id'] ?? null,
             'team_email' => $answer['team_email'] ?? null,

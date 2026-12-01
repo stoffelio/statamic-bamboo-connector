@@ -20,6 +20,7 @@ class AppointmentPageTest extends TestCase
         'responses_close_at' => '2026-12-17T09:30:00+07:00',
         'status' => ['patient' => 'pending', 'hospital' => 'accepted', 'reconfirmed' => false],
         'provider' => 'Bumrungrad International',
+        'place' => 'Bumrungrad International, Sukhumvit 39 Branch',
         'location' => [
             'title' => 'Bumrungrad International',
             'address' => '33 Sukhumvit Soi 3, Bangkok',
@@ -61,6 +62,32 @@ class AppointmentPageTest extends TestCase
      * Bangkok is the middle of the night in Europe, and the browser's idea of the time is
      * not the one that matters.
      */
+    #[Test]
+    public function it_names_the_branch_on_the_hospital_line()
+    {
+        Http::fake(['*' => Http::response($this->open())]);
+
+        $this->get('/appointment/482/the-token')
+            ->assertOk()
+            ->assertSee('Bumrungrad International, Sukhumvit 39 Branch')
+            // The address is still its own line; the branch is not said twice.
+            ->assertSee('33 Sukhumvit Soi 3, Bangkok');
+    }
+
+    /** An older CRM says nothing about a branch, and the line is the hospital on its own. */
+    #[Test]
+    public function it_falls_back_to_the_hospital_alone()
+    {
+        $answer = $this->open();
+        unset($answer['place']);
+
+        Http::fake(['*' => Http::response($answer)]);
+
+        $this->get('/appointment/482/the-token')
+            ->assertOk()
+            ->assertSee('Bumrungrad International');
+    }
+
     #[Test]
     public function it_shows_the_time_where_the_appointment_is()
     {
